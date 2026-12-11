@@ -326,6 +326,13 @@ least one owner.
 events.
 * Security headers from both the Worker and Next.js.
 
+## Contributors
+
+* **Abhishek** ([@Abhishek-Sparke](https://github.com/Abhishek-Sparke)) —
+  product, design and code.
+
+Do you want your name here? Send a pull request that adds one line to this list.
+
 ## Documentation
 
 * [`docs/architecture.md`](docs/architecture.md) — system shape, modules, data
