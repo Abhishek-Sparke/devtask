@@ -134,6 +134,30 @@ long press, so the column menu remains the supported path there).
 - Phase 7: research native Git hosting (smart HTTP, SSH) — needs persistent
   storage, which ordinary Workers cannot provide.
 
+## Recommended next steps
+
+These are recommendations, not promises. None of them are built yet.
+
+1. **Measure password hashing on the free plan first.** Deploy a throwaway
+   Worker, call the login route, and read the CPU time in the logs. Then set
+   `PASSWORD_ITERATIONS` to the highest value that stays under 10 ms, or move
+   the login route to a free runtime with a bigger CPU budget.
+2. **Add a small automated test suite before the Phase 6 audit.** Vitest for the
+   shared Zod schemas and for the access rule on private repositories, plus one
+   Playwright smoke run of register, create a repository, open an issue. That
+   turns the manual checks in this file into a repeatable gate.
+3. **Deploy the web app with `@opennextjs/cloudflare`.** It keeps one Worker
+   runtime for both the site and the API proxy, and it is the adapter Cloudflare
+   documents for Next.js 15. Do one preview deploy before touching production.
+4. **Plan for search growth.** `LIKE` over stored text is correct and cheap at
+   the current size. When a table passes roughly 100 000 rows, add a D1 FTS5
+   virtual table behind the same `/api/search` shape, so no UI change is needed.
+5. **Keep the audit log readable.** It already records account, repository,
+   GitHub, issue, label and pull request events. Add an owner-only page that
+   filters it, because the rows exist but nobody can read them in the app yet.
+6. **Add a `LICENSE`.** The repository has no licence file, so the default is
+   all rights reserved, which blocks reuse.
+
 ## Open decisions
 
 1. **Password hashing cost vs. the Workers Free 10 ms CPU limit.** PBKDF2 at
