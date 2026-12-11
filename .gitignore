@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+.wrangler/
+.dev.vars
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage/
+screenshots/
+apps/worker/seeds/dev.seed.sql
+next-env.d.ts
+*.tsbuildinfo

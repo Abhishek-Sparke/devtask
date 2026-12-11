@@ -1,0 +1,116 @@
+# Progress checklist
+
+## Phase 1 — accounts, profiles, dashboard (done)
+
+- [x] Monorepo: web, worker, shared package, docs
+- [x] Branding: name, dark-first theme, accent colour, logo, type scale
+- [x] Landing page: hero, introduction, features, repository preview, review
+      workflow, planning, security, call to action, footer
+- [x] Responsive shell: sidebar, top bar, mobile menu, breadcrumbs on pages,
+      command palette (`Ctrl/⌘ + K`), theme toggle
+- [x] Registration, sign in, sign out with hashed passwords and hashed session tokens
+- [x] Forgot password and reset password, with all sessions revoked on reset
+- [x] Profile page with bio, links, repositories, organizations, activity grid
+- [x] Profile and preference settings
+- [x] Dashboard with real counts, recent repositories, activity, quick actions
+- [x] Migration 0001 (identity, access, repositories, audit, rate limits)
+- [x] Development seed script
+- [x] Rate limiting, audit log, CSRF origin check, security headers
+- [x] Loading skeletons, empty states, error states, toasts
+- [x] README, architecture, infrastructure and progress docs
+
+## Phase 2 — repositories and GitHub (done)
+
+- [x] Migration 0002: branches, commits, `repository_files`,
+      `github_integrations`, `webhook_events`
+- [x] Create a repository with an optional README and a real initial commit
+- [x] Rename, change visibility, archive and delete a repository
+- [x] Repository list and repository home page
+- [x] Code browser: directory listing, breadcrumbs, branch switch, file view
+      with line numbers, README rendering
+- [x] Commit history per branch with additions, deletions and file counts
+- [x] GitHub OAuth start and callback with state validation, and encrypted
+      token storage (AES-GCM)
+- [x] Import a GitHub repository by `owner/name` or from the connected account
+- [x] Sync metadata, branches and recent commits from the GitHub REST API
+- [x] GitHub webhook receiver with HMAC-SHA256 signature verification
+- [x] Integrations page for the GitHub connection
+- [x] Dashboard quick actions, sidebar and profile links wired to repositories
+
+Verified locally: migration 0002 applied (`11 commands`), `tsc --noEmit` passes
+for both apps, a native repository was created and browsed, and
+`octocat/Hello-World` was imported from the real GitHub API with 3 branches and
+3 commits. A signed webhook updated the branch head; an unsigned one returned
+401.
+
+Not verified: the GitHub OAuth callback, because this environment has no OAuth
+app credentials. The code is complete but the flow needs `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET` and a registered callback URL before it can run.
+
+## Phase 3 — issues, pull requests, review (done)
+
+- [x] Migration 0003: labels, milestones, issues, issue labels and assignees,
+      issue comments, pull requests, reviews, review comments, notifications
+- [x] Issues: create, edit, close and reopen, filters, search, cursor pagination
+- [x] Labels and milestones per repository, with starter labels on every
+      repository and counts per label and milestone
+- [x] Assignees from the repository owner and members, with a real notification
+- [x] Issue comments with Markdown, author edit/delete, maintainer delete
+- [x] Pull requests between two recorded branches, drafts, base and head checks
+- [x] Reviewers: request, approve, request changes (needs a comment), comment
+- [x] Diffs: GitHub compare API for imported repositories, stored file
+      comparison for native repositories
+- [x] File-level review threads with an optional path and line
+- [x] Merge checks on the server and a merge that is real: GitHub merge API for
+      imported repositories, file copy plus a merge commit for native ones
+- [x] Cross-repository issue and pull request lists
+- [x] Notification inbox with unread count, mark one and mark all
+- [x] Dashboard assigned issues, open pull requests and real counts
+- [x] Repository tabs, sidebar links, command palette and landing page updated
+
+Verified locally: migration 0003 applied (`30 commands`), `tsc --noEmit` passes
+for both apps. An issue was created with a label, a milestone and an assignee,
+commented on and closed; the assignee received a notification. A native pull
+request listed added and modified files, was approved and merged, and the base
+branch received the merge commit and the new file. A pull request on
+`octocat/Hello-World` read its diff from the real GitHub compare API.
+
+## Phases 4–7
+
+- Phase 4: organizations, teams, roles, project boards, notifications.
+- Phase 5: analytics, search, advanced settings, performance work.
+- Phase 6: security audit, automated tests, deployment, final documentation.
+- Phase 7: research native Git hosting (smart HTTP, SSH) — needs persistent
+  storage, which ordinary Workers cannot provide.
+
+## Open decisions
+
+1. **Password hashing cost vs. the Workers Free 10 ms CPU limit.** PBKDF2 at
+   100 000 iterations does not fit. Options: raise the limit with a paid plan
+   (breaks the ₹0 rule), lower `PASSWORD_ITERATIONS` with a documented weaker
+   cost, or run the API on a free runtime with a bigger CPU budget. This needs a
+   decision before any public deployment.
+2. **Email delivery.** Free transactional email needs a verified domain (for
+   example Brevo or Resend on a domain you own). Until then, verification and
+   reset email stay off and the reset link is written to the log in development.
+3. **R2.** The free tier normally asks for a payment method. R2 is not used yet,
+   and it is not needed until avatars or attachments are uploaded.
+4. **Next.js hosting on Cloudflare.** Pages needs an adapter. Choose
+   `@opennextjs/cloudflare` (Workers with static assets) or `next-on-pages` at
+   deploy time. Not tested here: no Cloudflare account.
+5. **Native Git hosting.** Cloudflare Workers cannot run Git smart HTTP or SSH.
+   Phase 7 needs persistent storage and a different host; the code browser reads
+   native files from D1, so a later Git service can replace that source without
+   changing the UI.
+6. **Native merge semantics.** A native merge copies the head branch file state
+   onto the base branch and records a commit; base-only files are kept. There is
+   no three-way merge, because DevTrack has no Git object storage. Imported
+   GitHub repositories use a real server-side GitHub merge, which needs a token
+   with push access.
+7. **Review policy.** A merge needs an available diff and no change requests,
+   and at least one approval when reviewers were requested. This is a product
+   choice; branch protection rules are not part of Phase 3.
+8. **GitHub App vs. OAuth app.** The current flow is an OAuth app with the
+   `read:user repo` scope. A GitHub App with fine-grained permissions is the
+   better long-term choice, because a leaked token has less reach. This can
+   change without touching the database schema.

@@ -1,0 +1,14 @@
+{
+  "name": "@devtrack/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run db:migrate:local && wrangler dev --port 8787 --local",
+    "db:migrate:local": "wrangler d1 migrations apply devtrack-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply devtrack-db --remote",
+    "db:seed:local": "node seeds/generate-seeds.mjs && wrangler d1 execute devtrack-db --local --file=./seeds/dev.seed.sql",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
