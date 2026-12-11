@@ -235,7 +235,7 @@ export async function notifyUser(
     type: string;
     title: string;
     url: string;
-    repositoryId: string;
+    repositoryId: string | null;
     issueId?: string | null;
     pullRequestId?: string | null;
   }

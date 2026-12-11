@@ -3,11 +3,11 @@
 A developer collaboration platform: repositories, code review, issue tracking and
 project planning in one workspace. Independent product, original interface.
 
-**Status: Phase 3.** Accounts, authentication, profiles, the dashboard, repository
+**Status: Phase 4.** Accounts, authentication, profiles, the dashboard, repository
 management, the code browser, commit history, GitHub import, GitHub webhooks,
-issues, labels, milestones, pull requests, reviews, branch diffs and
-notifications work against a real database and the real GitHub API. Projects,
-boards and teams are **not** built yet, and the UI labels them with their phase.
+issues, labels, milestones, pull requests, reviews, branch diffs, notifications,
+organizations, roles, teams and project boards work against a real database and
+the real GitHub API. Analytics and advanced search are **not** built yet.
 
 ## What works today
 
@@ -40,7 +40,13 @@ boards and teams are **not** built yet, and the UI labels them with their phase.
   repository owner's token; native repositories copy the head branch files onto
   the base branch and record a commit.
 * Cross-repository issue and pull request lists, and a notification inbox with
-  read state for assignments, review requests, reviews and merges.
+  read state for assignments, review requests, reviews, merges, organization
+  membership and team membership.
+* Organizations with an owner, administrator, maintainer, developer and viewer
+  role, member management and shared repositories.
+* Teams inside an organization, with their own members.
+* Project boards per repository: default To do / In progress / Done columns,
+  extra columns, cards linked to issues or short notes, and card moves.
 * GitHub webhook receiver with HMAC-SHA256 signature verification.
 * Dark theme by default, light theme available, command palette (`Ctrl/⌘ + K`),
   loading skeletons, empty states, error states and toasts.
@@ -54,7 +60,8 @@ boards and teams are **not** built yet, and the UI labels them with their phase.
   no OAuth app credentials. Public repository import works without it.
 * File editing, upload and native Git push. The code browser is read-only and the
   only native content is the initial README.
-* Projects, boards, organizations, teams and analytics (Phases 4–5).
+* Analytics and advanced search (Phase 5). Board cards cannot be reordered by
+  dragging yet; each card has a column menu instead.
 * Email notifications. Notification rows are stored and shown in the app, but no
   email is sent, because no provider is configured.
 * Merge conflicts. A GitHub merge conflict returns 409; a native merge copies
@@ -184,6 +191,20 @@ deployment needs them.
 | `POST` | `/api/repositories/:owner/:name/pulls/:number/merge` | Runs the merge checks, then merges |
 | `GET` | `/api/issues` | Cross-repository list, `?scope=assigned\|created\|all` |
 | `GET` | `/api/pull-requests` | Cross-repository list, `?scope=all\|created\|review` |
+| `GET` `POST` | `/api/organizations` | My organizations, or create one |
+| `GET` `PATCH` | `/api/organizations/:slug` | Detail with members, teams and repositories; update |
+| `POST` | `/api/organizations/:slug/members` | Add a member by username and role |
+| `PATCH` `DELETE` | `/api/organizations/:slug/members/:userId` | Change a role or remove a member |
+| `POST` | `/api/organizations/:slug/teams` | Create a team |
+| `PATCH` `DELETE` | `/api/organizations/:slug/teams/:teamId` | Rename or delete a team |
+| `POST` | `/api/organizations/:slug/teams/:teamId/members` | Add an organization member to a team |
+| `DELETE` | `/api/organizations/:slug/teams/:teamId/members/:userId` | Remove a team member |
+| `GET` `POST` | `/api/repositories/:owner/:name/projects` | List or create a board |
+| `DELETE` | `/api/repositories/:owner/:name/projects/:projectId` | Delete a board |
+| `POST` | `/api/repositories/:owner/:name/projects/:projectId/columns` | Add a column |
+| `DELETE` | `/api/repositories/:owner/:name/projects/:projectId/columns/:columnId` | Delete a column |
+| `POST` | `/api/repositories/:owner/:name/projects/:projectId/cards` | Add an issue card or a note card |
+| `PATCH` `DELETE` | `/api/repositories/:owner/:name/projects/:projectId/cards/:cardId` | Move or delete a card |
 | `GET` | `/api/notifications` | Inbox with unread count |
 | `PATCH` | `/api/notifications/:id` | Mark one as read |
 | `POST` | `/api/notifications/read-all` | Mark every notification as read |
@@ -231,6 +252,19 @@ These checks were run locally against the real Worker, D1 database and GitHub AP
 * In the browser: the repository issues list, issue detail, pull request detail
   with the GitHub patch, and the notifications page render real data with no
   console errors at 1280 px. The issue detail page was also checked at 390 px.
+* Migration 0004 applied (`12 commands`). Created the organization
+  `phase-four-labs`, added `reviewer1` as maintainer, created the `Platform`
+  team and added that user to it. Both actions produced real notification rows.
+* Created the private organization repository `phase-four-labs/board-lab`. A
+  non-owner member could read its boards, which proves inherited organization
+  access.
+* Created the `Roadmap` board with three columns. Added an issue card and a note
+  card, then moved the issue card from To do to In progress; the stored board
+  showed both cards in the right columns.
+* In the browser: the organizations list, the organization page, and the board
+  at `/repositories/phase-four-labs/board-lab/projects` rendered the real data
+  with no console errors. The organization page and the board were also checked
+  at 390 px.
 
 Not verified: any Cloudflare deployment, GitHub OAuth (needs app credentials),
 email delivery, a GitHub merge (it would change a repository on GitHub), and the
@@ -256,6 +290,9 @@ mobile layout on a real device.
   limited per user.
 * README Markdown is rendered to React elements, never through
   `dangerouslySetInnerHTML`, and links are limited to http(s) or root-relative URLs.
+* Organization and team membership is checked in SQL on every request. Only an
+owner or administrator can add or remove members, and an organization keeps at
+least one owner.
 * Notification rows are read only by their owner; marking one read checks the
   user id. Only the pull request author or a maintainer can edit it, and a single
   review per reviewer is kept per pull request.

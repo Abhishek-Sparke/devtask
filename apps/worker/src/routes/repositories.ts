@@ -100,10 +100,11 @@ repositoryRoutes.get("/", async (c) => {
   const decoded = decodeCursor(query.cursor);
 
   const where = [
-    "(r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?))",
+    `(r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?)
+      OR r.owner_organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = ?))`,
     "r.is_archived = 0",
   ];
-  const args: Array<string | number> = [user.id, user.id];
+  const args: Array<string | number> = [user.id, user.id, user.id];
 
   if (decoded) {
     const [updatedAt, id] = decoded;
@@ -142,15 +143,45 @@ repositoryRoutes.post("/", async (c) => {
     });
   }
 
+  let ownerOrganizationId: string | null = null;
+  let ownerSlug = user.username;
+
+  if (input.organization) {
+    const org = await c.env.DB.prepare(
+      "SELECT id, slug FROM organizations WHERE lower(slug) = lower(?)"
+    )
+      .bind(input.organization)
+      .first<{ id: string; slug: string }>();
+
+    if (!org) {
+      throw new HttpError(404, "not_found", "This organization does not exist.");
+    }
+
+    const membership = await c.env.DB.prepare(
+      "SELECT role FROM organization_members WHERE organization_id = ? AND user_id = ?"
+    )
+      .bind(org.id, user.id)
+      .first<{ role: string }>();
+
+    if (!membership || !["owner", "administrator"].includes(membership.role)) {
+      throw new HttpError(403, "forbidden", "Only an organization owner or administrator can add a repository.");
+    }
+
+    ownerOrganizationId = org.id;
+    ownerSlug = org.slug;
+  }
+
   const clash = await c.env.DB.prepare(
-    "SELECT 1 FROM repositories WHERE owner_user_id = ? AND lower(name) = lower(?)"
+    ownerOrganizationId
+      ? "SELECT 1 FROM repositories WHERE owner_organization_id = ? AND lower(name) = lower(?)"
+      : "SELECT 1 FROM repositories WHERE owner_user_id = ? AND lower(name) = lower(?)"
   )
-    .bind(user.id, input.name)
+    .bind(ownerOrganizationId ?? user.id, input.name)
     .first();
 
   if (clash) {
-    throw new HttpError(409, "already_exists", "You already have a repository with this name.", {
-      name: "You already have a repository with this name.",
+    throw new HttpError(409, "already_exists", "There is already a repository with this name.", {
+      name: "There is already a repository with this name.",
     });
   }
 
@@ -159,10 +190,19 @@ repositoryRoutes.post("/", async (c) => {
 
   await c.env.DB.prepare(
     `INSERT INTO repositories (id, name, slug, description, visibility, default_branch,
-        owner_user_id, source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'native')`
+        owner_user_id, owner_organization_id, source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'native')`
   )
-    .bind(id, input.name, slug, input.description ?? null, input.visibility, branch, user.id)
+    .bind(
+      id,
+      input.name,
+      slug,
+      input.description ?? null,
+      input.visibility,
+      branch,
+      ownerOrganizationId ? null : user.id,
+      ownerOrganizationId
+    )
     .run();
 
   if (input.initReadme) {
@@ -195,7 +235,7 @@ repositoryRoutes.post("/", async (c) => {
     metadata: { name: input.name, visibility: input.visibility },
   });
 
-  const resolved = await resolveRepository(c, user.username, input.name);
+  const resolved = await resolveRepository(c, ownerSlug, input.name);
   return ok<{ repository: RepositoryDetail }>(c, { repository: toDetail(resolved) }, 201);
 });
 

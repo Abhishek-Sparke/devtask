@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   Bell,
   Blocks,
+  Building2,
   CircleDot,
   GitPullRequest,
   LayoutDashboard,
@@ -30,6 +31,7 @@ const primaryNav: Array<{
   { href: "/repositories", label: "Repositories", icon: Blocks, available: true },
   { href: "/issues", label: "Issues", icon: CircleDot, available: true },
   { href: "/pull-requests", label: "Pull requests", icon: GitPullRequest, available: true },
+  { href: "/organizations", label: "Organizations", icon: Building2, available: true },
   { href: "/notifications", label: "Notifications", icon: Bell, available: true },
 ];
 
@@ -84,8 +86,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="mt-6 flex-1">{nav}</div>
         <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">Phase 3</p>
-          <p className="mt-1">Issues, pull requests, reviews and notifications now use real data.</p>
+          <p className="font-medium text-foreground">Phase 4</p>
+          <p className="mt-1">Organizations, teams, roles and project boards now use real data.</p>
         </div>
       </aside>
 

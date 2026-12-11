@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Blocks, Github, Lock, Globe, GitCommitHorizontal, Code2, CircleDot, GitPullRequest } from "lucide-react";
+import { Blocks, Github, Lock, Globe, GitCommitHorizontal, Code2, CircleDot, GitPullRequest, Columns3 } from "lucide-react";
 import type { RepositoryDetail } from "@devtrack/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ export function RepoHeader({
   actions,
 }: {
   repository: RepositoryDetail;
-  active: "code" | "commits" | "issues" | "pulls";
+  active: "code" | "commits" | "issues" | "pulls" | "projects";
   actions?: React.ReactNode;
 }) {
   const base = repoBase(repository.ownerUsername, repository.name);
@@ -25,6 +25,7 @@ export function RepoHeader({
     { key: "commits", label: "Commits", icon: GitCommitHorizontal, href: `${base}/commits` },
     { key: "issues", label: "Issues", icon: CircleDot, href: `${base}/issues` },
     { key: "pulls", label: "Pull requests", icon: GitPullRequest, href: `${base}/pulls` },
+    { key: "projects", label: "Projects", icon: Columns3, href: `${base}/projects` },
   ];
 
   return (
@@ -55,13 +56,13 @@ export function RepoHeader({
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-border">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-border">
         {tabs.map((tab) => (
           <Link
             key={tab.key}
             href={tab.href}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors",
+              "flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors",
               active === tab.key
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

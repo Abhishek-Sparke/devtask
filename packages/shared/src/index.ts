@@ -100,6 +100,8 @@ export const createRepositorySchema = z.object({
   visibility: visibilitySchema.default("private"),
   /** Native repositories start with a README and an initial commit. */
   initReadme: z.boolean().default(true),
+  /** Slug of an organization to own the repository. The viewer must manage it. */
+  organization: z.string().trim().max(60).optional(),
 });
 
 export const updateRepositorySchema = z
@@ -264,6 +266,81 @@ export const mergePullRequestSchema = z.object({
 
 export const notificationsQuerySchema = paginationSchema;
 
+/* Organization, team and project schemas */
+
+export const organizationRoleSchema = z.enum([
+  "owner",
+  "administrator",
+  "maintainer",
+  "developer",
+  "viewer",
+]);
+
+export const organizationNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Use at least 2 characters")
+  .max(60, "Use at most 60 characters");
+
+export const createOrganizationSchema = z.object({
+  name: organizationNameSchema,
+  description: z.string().trim().max(280, "Use at most 280 characters").nullable().optional(),
+});
+
+export const updateOrganizationSchema = z
+  .object({
+    name: organizationNameSchema.optional(),
+    description: z.string().trim().max(280).nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "Send at least one field to update.");
+
+export const addOrganizationMemberSchema = z.object({
+  username: usernameSchema,
+  role: organizationRoleSchema.default("developer"),
+});
+
+export const updateOrganizationMemberSchema = z.object({
+  role: organizationRoleSchema,
+});
+
+export const createTeamSchema = z.object({
+  name: z.string().trim().min(2, "Use at least 2 characters").max(60, "Use at most 60 characters"),
+  description: z.string().trim().max(280).nullable().optional(),
+});
+
+export const updateTeamSchema = z
+  .object({
+    name: z.string().trim().min(2).max(60).optional(),
+    description: z.string().trim().max(280).nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "Send at least one field to update.");
+
+export const teamMemberSchema = z.object({ username: usernameSchema });
+
+export const createProjectSchema = z.object({
+  name: z.string().trim().min(1, "A board name is required").max(60, "Use at most 60 characters"),
+  description: z.string().trim().max(280).nullable().optional(),
+});
+
+export const createProjectColumnSchema = z.object({
+  name: z.string().trim().min(1, "A column name is required").max(40, "Use at most 40 characters"),
+});
+
+export const createProjectCardSchema = z
+  .object({
+    columnId: z.string().min(1).max(100),
+    issueId: z.string().min(1).max(100).nullable().optional(),
+    note: z.string().trim().max(500, "Use at most 500 characters").nullable().optional(),
+  })
+  .refine((value) => Boolean(value.issueId) !== Boolean(value.note), {
+    message: "Choose an issue or write a note, not both",
+    path: ["note"],
+  });
+
+export const updateProjectCardSchema = z.object({
+  columnId: z.string().min(1).max(100),
+});
+
 /* ------------------------------------------------------------------ */
 /* API types                                                          */
 /* ------------------------------------------------------------------ */
@@ -287,6 +364,13 @@ export type ReviewInput = z.infer<typeof reviewSchema>;
 export type ReviewCommentInput = z.infer<typeof reviewCommentSchema>;
 export type UpdateRepositoryInput = z.infer<typeof updateRepositorySchema>;
 export type ImportRepositoryInput = z.infer<typeof importRepositorySchema>;
+export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
+export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
+export type AddOrganizationMemberInput = z.infer<typeof addOrganizationMemberSchema>;
+export type CreateTeamInput = z.infer<typeof createTeamSchema>;
+export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
+export type CreateProjectInput = z.infer<typeof createProjectSchema>;
+export type CreateProjectCardInput = z.infer<typeof createProjectCardSchema>;
 
 export interface PublicUser {
   id: string;
@@ -310,6 +394,73 @@ export interface UserPreferences {
   theme: "dark" | "light" | "system";
   emailNotifications: boolean;
   notificationDigest: "off" | "daily" | "weekly";
+}
+
+export type OrganizationRole = "owner" | "administrator" | "maintainer" | "developer" | "viewer";
+
+export interface OrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  avatarUrl: string | null;
+  /** The viewer's role, or null for a visitor who is not a member. */
+  role: OrganizationRole | null;
+  memberCount: number;
+  repositoryCount: number;
+}
+
+export interface OrganizationMember extends UserRef {
+  role: OrganizationRole;
+  joinedAt: string;
+}
+
+export interface TeamMember extends UserRef {
+  role: "maintainer" | "member";
+}
+
+export interface TeamSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  memberCount: number;
+  members: TeamMember[];
+}
+
+export interface OrganizationDetail extends OrganizationSummary {
+  createdAt: string;
+  canManage: boolean;
+  members: OrganizationMember[];
+  teams: TeamSummary[];
+  repositories: RepositorySummary[];
+}
+
+export interface ProjectCard {
+  id: string;
+  columnId: string;
+  issueId: string | null;
+  issueNumber: number | null;
+  issueTitle: string | null;
+  issueState: "open" | "closed" | null;
+  note: string | null;
+  position: number;
+  createdAt: string;
+}
+
+export interface ProjectColumn {
+  id: string;
+  name: string;
+  position: number;
+  cards: ProjectCard[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  columns: ProjectColumn[];
 }
 
 export interface RepositorySummary {

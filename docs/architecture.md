@@ -60,6 +60,9 @@ webhook_events.
 issue_comments, pull_requests, pull_request_reviews, pull_request_comments,
 notifications. Existing repositories receive the four starter labels.
 
+**Migration 0004:** teams, team_members, projects, project_columns,
+project_cards.
+
 Design points:
 
 * UUID-like text ids with a readable prefix (`usr_`, `sess_`, `audit_`).
@@ -82,8 +85,14 @@ Design points:
 Issues and pull requests have a per-repository `number` with a unique index on
 `(repository_id, number)`. Diff data is never copied into D1: it is read from the
 GitHub compare API or computed from the stored files of both native branches.
-Later phases add projects, boards, teams and analytics as new migration files.
-Shipped migrations are never edited.
+
+A board belongs to one repository. Its columns keep an explicit `position`, and
+a card belongs to one column and points at an issue or holds a note, never both.
+Teams belong to one organization and group members; they do not grant repository
+access by themselves, because organization membership already does.
+
+Later phases add analytics as new migration files. Shipped migrations are never
+edited.
 
 ## Authentication
 
@@ -135,6 +144,23 @@ A pull request always compares two branches that exist in `branches`. Some rules
 * File-level review comments must point at a path that exists in the computed
   diff.
 
+## Organizations, teams and boards
+
+Organizations are readable by any signed-in user. Members see the member list,
+teams and every organization repository. Outsiders see only public repositories,
+and no member list. Only an owner or administrator can add members, change roles,
+remove members, create teams or create organization repositories. An
+organization always keeps at least one owner.
+
+A repository owned by an organization inherits access from the organization
+role: an organization `owner` gets `owner`, an `administrator` gets
+`administrator`, and so on. A direct `repository_members` row still takes
+precedence for that repository.
+
+Boards and cards follow the same repository access rule. Reading needs access to
+the repository; writing needs `canWrite` (everyone except a `viewer`). Cards move
+with `PATCH`, which appends the card to the end of the target column.
+
 Notifications are rows owned by one user. They are written for an assignment, a
 review request, a review, an issue comment and a merge, and never for the actor's
 own action. The scheduled handler deletes read notifications older than 90 days.
@@ -162,8 +188,6 @@ requests per hour per IP, 5 000 with a token.
 
 ## What is not implemented
 
-Projects and boards, organizations workflows, teams, analytics and native Git
-hosting. The UI marks those sections with their phase instead of showing
-placeholder records. File editing and upload are also absent: the code browser
-is read-only. Email is not sent for notifications; rows are stored and shown in
-the app only.
+Analytics, advanced search, native Git hosting, file editing and upload. Boards
+have no drag-and-drop yet; a menu moves each card. Email is not sent for
+notifications; rows are stored and shown in the app only.

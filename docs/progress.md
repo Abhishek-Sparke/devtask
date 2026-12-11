@@ -75,9 +75,36 @@ request listed added and modified files, was approved and merged, and the base
 branch received the merge commit and the new file. A pull request on
 `octocat/Hello-World` read its diff from the real GitHub compare API.
 
-## Phases 4–7
+## Phase 4 — organizations, teams, roles, boards (done)
 
-- Phase 4: organizations, teams, roles, project boards, notifications.
+- [x] Migration 0004: teams, team_members, projects, project_columns,
+      project_cards
+- [x] Organizations: list, create, detail with members, teams and repositories
+- [x] Roles: owner, administrator, maintainer, developer, viewer, with the last
+      owner protected
+- [x] Add and remove members by username, and change a role
+- [x] Teams inside an organization, with members
+- [x] Organization members inherit access to the organization's repositories
+- [x] Create a repository inside an organization (owner or administrator only)
+- [x] Project boards per repository: default To do / In progress / Done columns,
+      extra columns, issue cards, note cards and card moves
+- [x] Notifications for organization and team membership
+- [x] Organizations page, organization page, Projects tab and board page
+
+Verified locally: migration 0004 applied (`12 commands`), `tsc --noEmit` passes
+for both apps and `next build` lists `/organizations`, `/organizations/[slug]`
+and `/repositories/[owner]/[name]/projects`. The API created an organization,
+added a member, created a team and added a team member; both memberships wrote
+notification rows. A private organization repository was readable by a
+non-owner member. A board with three columns received an issue card and a note
+card, and a card moved to another column. In the browser, the organization pages
+and the board rendered real data with no console errors at 1280 px and 390 px.
+
+Not verified: moving cards by drag and drop (not built), and organization
+notifications by email (no provider).
+
+## Phases 5–7
+
 - Phase 5: analytics, search, advanced settings, performance work.
 - Phase 6: security audit, automated tests, deployment, final documentation.
 - Phase 7: research native Git hosting (smart HTTP, SSH) — needs persistent

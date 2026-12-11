@@ -16,6 +16,7 @@ export interface RepositoryRow {
   is_archived: number;
   github_full_name: string | null;
   owner_user_id: string | null;
+  owner_organization_id: string | null;
   owner_username: string;
   owner_name: string;
   owner_avatar_url: string | null;
@@ -30,7 +31,7 @@ export interface ResolvedRepository {
 
 export const REPOSITORY_DETAIL_SELECT = `SELECT r.id, r.name, r.description, r.visibility, r.default_branch,
        r.updated_at, r.created_at, r.source, r.is_archived, r.github_full_name,
-       r.owner_user_id,
+       r.owner_user_id, r.owner_organization_id,
        COALESCE(u.username, o.slug) AS owner_username,
        COALESCE(u.name, o.name) AS owner_name,
        COALESCE(u.avatar_url, o.avatar_url) AS owner_avatar_url
@@ -72,6 +73,16 @@ export async function resolveRepository(
       .bind(row.id, user.id)
       .first<{ role: RepositoryRole }>();
     if (member) role = member.role;
+
+    // Organization members inherit access to the organization's repositories.
+    if (!role && row.owner_organization_id) {
+      const orgMember = await c.env.DB.prepare(
+        "SELECT role FROM organization_members WHERE organization_id = ? AND user_id = ?"
+      )
+        .bind(row.owner_organization_id, user.id)
+        .first<{ role: RepositoryRole }>();
+      if (orgMember) role = orgMember.role;
+    }
   }
 
   if (!role) {

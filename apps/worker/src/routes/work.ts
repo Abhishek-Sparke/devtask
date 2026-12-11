@@ -23,7 +23,8 @@ import type { AppEnv } from "../types";
 /** Cross-repository lists and the notification inbox. */
 export const workRoutes = new Hono<AppEnv>();
 
-const ACCESS = `(r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?))`;
+const ACCESS = `(r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?)
+  OR r.owner_organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = ?))`;
 
 interface RepoColumns {
   owner_username: string;
@@ -52,7 +53,7 @@ workRoutes.get("/issues", async (c) => {
   const decoded = decodeCursor(query.cursor);
 
   const where = [ACCESS];
-  const args: Array<string | number> = [user.id, user.id];
+  const args: Array<string | number> = [user.id, user.id, user.id];
   if (state !== "all") {
     where.push("i.state = ?");
     args.push(state);
@@ -175,7 +176,7 @@ workRoutes.get("/pull-requests", async (c) => {
   const decoded = decodeCursor(query.cursor);
 
   const where = [ACCESS];
-  const args: Array<string | number> = [user.id, user.id];
+  const args: Array<string | number> = [user.id, user.id, user.id];
   if (state !== "all") {
     where.push("p.state = ?");
     args.push(state);

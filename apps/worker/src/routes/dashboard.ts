@@ -18,8 +18,10 @@ interface RepositoryRow {
 }
 
 export const REPOSITORY_SELECT = `SELECT r.id, r.name, r.description, r.visibility, r.default_branch,
-       r.updated_at, r.source, u.username AS owner_username
-  FROM repositories r JOIN users u ON u.id = r.owner_user_id`;
+       r.updated_at, r.source, COALESCE(u.username, o.slug) AS owner_username
+  FROM repositories r
+  LEFT JOIN users u ON u.id = r.owner_user_id
+  LEFT JOIN organizations o ON o.id = r.owner_organization_id`;
 
 export function toRepositorySummary(row: RepositoryRow): RepositorySummary {
   return {
@@ -42,17 +44,19 @@ dashboardRoutes.get("/", async (c) => {
     db
       .prepare(
         `${REPOSITORY_SELECT}
-          WHERE (r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?))
+          WHERE (r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?)
+             OR r.owner_organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = ?))
             AND r.is_archived = 0
           ORDER BY r.updated_at DESC LIMIT 5`
       )
-      .bind(user.id, user.id)
+      .bind(user.id, user.id, user.id)
       .all<RepositoryRow>(),
     db
       .prepare(
         `SELECT
            (SELECT count(*) FROM repositories r
-             WHERE (r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?))
+             WHERE (r.owner_user_id = ? OR r.id IN (SELECT repository_id FROM repository_members WHERE user_id = ?)
+                OR r.owner_organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = ?))
                AND r.is_archived = 0) AS repository_count,
            (SELECT count(*) FROM organization_members WHERE user_id = ?) AS organization_count,
            (SELECT count(*) FROM issue_assignees ia JOIN issues i ON i.id = ia.issue_id
@@ -67,7 +71,7 @@ dashboardRoutes.get("/", async (c) => {
            (SELECT count(*) FROM notifications
              WHERE user_id = ? AND read_at IS NULL) AS unread_notification_count`
       )
-      .bind(user.id, user.id, user.id, user.id, user.id, user.id, user.id)
+      .bind(user.id, user.id, user.id, user.id, user.id, user.id, user.id, user.id)
       .first<{
         repository_count: number;
         organization_count: number;

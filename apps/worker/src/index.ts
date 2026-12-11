@@ -12,6 +12,8 @@ import { webhookRoutes } from "./routes/webhooks";
 import { issueRoutes } from "./routes/issues";
 import { pullRoutes } from "./routes/pulls";
 import { workRoutes } from "./routes/work";
+import { organizationRoutes } from "./routes/organizations";
+import { projectRoutes } from "./routes/projects";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -95,6 +97,8 @@ app.route("/api/users", userRoutes);
 app.route("/api/repositories", repositoryRoutes);
 app.route("/api/repositories", issueRoutes);
 app.route("/api/repositories", pullRoutes);
+app.route("/api/repositories", projectRoutes);
+app.route("/api/organizations", organizationRoutes);
 app.route("/api/dashboard", dashboardRoutes);
 app.route("/api/github", githubRoutes);
 app.route("/api/webhooks", webhookRoutes);
