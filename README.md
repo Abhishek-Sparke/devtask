@@ -3,11 +3,12 @@
 A developer collaboration platform: repositories, code review, issue tracking and
 project planning in one workspace. Independent product, original interface.
 
-**Status: Phase 4.** Accounts, authentication, profiles, the dashboard, repository
+**Status: Phase 5.** Accounts, authentication, profiles, the dashboard, repository
 management, the code browser, commit history, GitHub import, GitHub webhooks,
 issues, labels, milestones, pull requests, reviews, branch diffs, notifications,
-organizations, roles, teams and project boards work against a real database and
-the real GitHub API. Analytics and advanced search are **not** built yet.
+organizations, roles, teams, project boards, cross-workspace search and repository
+insights work against a real database and the real GitHub API. Analytics are
+computed from the rows DevTrack stores; no hosted analytics service is used.
 
 ## What works today
 
@@ -46,7 +47,15 @@ the real GitHub API. Analytics and advanced search are **not** built yet.
   role, member management and shared repositories.
 * Teams inside an organization, with their own members.
 * Project boards per repository: default To do / In progress / Done columns,
-  extra columns, cards linked to issues or short notes, and card moves.
+  extra columns, cards linked to issues or short notes, drag-and-drop card moves
+  and a column menu as the keyboard and touch fallback.
+* Search (`/search`) across repositories, issues, pull requests, people and
+  organizations. Results follow repository access, so a private repository the
+  viewer cannot read never appears.
+* Repository Insights tab: open and closed counts, a 12-week activity chart of
+  issues, pull requests and commits, label use and contributors.
+* Organization settings for the name and description, and team rename, on the
+  organization page.
 * GitHub webhook receiver with HMAC-SHA256 signature verification.
 * Dark theme by default, light theme available, command palette (`Ctrl/⌘ + K`),
   loading skeletons, empty states, error states and toasts.
@@ -60,8 +69,6 @@ the real GitHub API. Analytics and advanced search are **not** built yet.
   no OAuth app credentials. Public repository import works without it.
 * File editing, upload and native Git push. The code browser is read-only and the
   only native content is the initial README.
-* Analytics and advanced search (Phase 5). Board cards cannot be reordered by
-  dragging yet; each card has a column menu instead.
 * Email notifications. Notification rows are stored and shown in the app, but no
   email is sent, because no provider is configured.
 * Merge conflicts. A GitHub merge conflict returns 409; a native merge copies
@@ -172,6 +179,7 @@ deployment needs them.
 | `GET` | `/api/repositories/:owner/:name/tree` | `?ref=`, `?path=` |
 | `GET` | `/api/repositories/:owner/:name/blob` | `?path=`, `?ref=` |
 | `GET` | `/api/repositories/:owner/:name/readme` | `?ref=` |
+| `GET` | `/api/repositories/:owner/:name/insights` | Totals, 12 week buckets, label use, contributors |
 | `GET` | `/api/repositories/:owner/:name/issues` | `?state=`, `?label=`, `?milestone=`, `?assignee=`, `?q=` |
 | `POST` | `/api/repositories/:owner/:name/issues` | Title, body, labels, milestone, assignees |
 | `GET` | `/api/repositories/:owner/:name/issues/:number` | Issue with comments |
@@ -205,6 +213,7 @@ deployment needs them.
 | `DELETE` | `/api/repositories/:owner/:name/projects/:projectId/columns/:columnId` | Delete a column |
 | `POST` | `/api/repositories/:owner/:name/projects/:projectId/cards` | Add an issue card or a note card |
 | `PATCH` `DELETE` | `/api/repositories/:owner/:name/projects/:projectId/cards/:cardId` | Move or delete a card |
+| `GET` | `/api/search` | `?q=` (2–100 characters), `?type=all\|repositories\|issues\|pull-requests\|users\|organizations` |
 | `GET` | `/api/notifications` | Inbox with unread count |
 | `PATCH` | `/api/notifications/:id` | Mark one as read |
 | `POST` | `/api/notifications/read-all` | Mark every notification as read |
@@ -266,9 +275,24 @@ These checks were run locally against the real Worker, D1 database and GitHub AP
   with no console errors. The organization page and the board were also checked
   at 390 px.
 
+* Migration 0005 does not exist: Phase 5 adds no table, because search and
+  insights read the existing rows.
+* `GET /api/search?q=board` returned the private `phase-four-labs/board-lab`
+  repository, its issue and the organization for a member. The same query for a
+  signed-in non-member returned no repository and no issue, and the insights of
+  that private repository returned 404.
+* `GET /api/repositories/phase-four-labs/board-lab/insights` returned the real
+  totals (1 open issue, 1 commit, 1 contributor), 12 week buckets and label rows.
+* The organization update and team rename endpoints returned `success: true`.
+* In the browser, `/search?q=board` showed the repository, organization and issue
+  hits, the Insights tab drew the 12 week chart and contributors, the command
+  palette opened `/search?q=board` on Enter, and a board card moved from In
+  progress to Done by drag and drop. No console errors at 1280 px; the search and
+  insights pages also fit 390 px.
+
 Not verified: any Cloudflare deployment, GitHub OAuth (needs app credentials),
-email delivery, a GitHub merge (it would change a repository on GitHub), and the
-mobile layout on a real device.
+email delivery, a GitHub merge (it would change a repository on GitHub), drag and
+drop on a touch device, and the mobile layout on a real device.
 
 ## Security notes
 

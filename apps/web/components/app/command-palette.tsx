@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
   Blocks,
+  Building2,
   CircleDot,
   GitPullRequest,
   LayoutDashboard,
@@ -45,14 +46,27 @@ export function CommandPalette() {
       { label: "Repositories", hint: "Code and history", href: "/repositories", icon: Blocks, available: true },
       { label: "Issues", hint: "Assigned and created", href: "/issues", icon: CircleDot, available: true },
       { label: "Pull requests", hint: "Diffs and review", href: "/pull-requests", icon: GitPullRequest, available: true },
+      { label: "Organizations", hint: "Teams and roles", href: "/organizations", icon: Building2, available: true },
       { label: "Notifications", hint: "Reviews and assignments", href: "/notifications", icon: Bell, available: true },
     ],
     [user]
   );
 
-  const filtered = commands.filter((command) =>
-    `${command.label} ${command.hint}`.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const needle = query.trim();
+  const searchEntry: CommandItem = {
+    label: needle ? `Search for “${needle}”` : "Search everything",
+    hint: "Repositories, issues, people",
+    href: needle.length >= 2 ? `/search?q=${encodeURIComponent(needle)}` : "/search",
+    icon: Search,
+    available: true,
+  };
+
+  const filtered = [
+    searchEntry,
+    ...commands.filter((command) =>
+      `${command.label} ${command.hint}`.toLowerCase().includes(needle.toLowerCase())
+    ),
+  ];
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

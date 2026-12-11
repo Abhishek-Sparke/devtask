@@ -11,6 +11,7 @@ import {
   GitPullRequest,
   LayoutDashboard,
   Menu,
+  Search,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const primaryNav: Array<{
   { href: "/issues", label: "Issues", icon: CircleDot, available: true },
   { href: "/pull-requests", label: "Pull requests", icon: GitPullRequest, available: true },
   { href: "/organizations", label: "Organizations", icon: Building2, available: true },
+  { href: "/search", label: "Search", icon: Search, available: true },
   { href: "/notifications", label: "Notifications", icon: Bell, available: true },
 ];
 
@@ -86,8 +88,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="mt-6 flex-1">{nav}</div>
         <div className="rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">Phase 4</p>
-          <p className="mt-1">Organizations, teams, roles and project boards now use real data.</p>
+          <p className="font-medium text-foreground">Phase 5</p>
+          <p className="mt-1">Search, repository insights and board drag-and-drop now use real data.</p>
         </div>
       </aside>
 

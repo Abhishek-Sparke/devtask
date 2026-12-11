@@ -32,6 +32,8 @@ export default function ProjectsPage() {
   const [newBoard, setNewBoard] = useState("");
   const [newColumn, setNewColumn] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<{ columnId: string; note: string; issueId: string } | null>(null);
+  const [draggingCard, setDraggingCard] = useState<string | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +60,15 @@ export default function ProjectsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function moveCard(projectId: string, cardId: string, columnId: string) {
+    try {
+      await api.patch(`${base}/projects/${projectId}/cards/${cardId}`, { columnId });
+      void load();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not move the card.");
+    }
+  }
 
   async function copy(text: string) {
     try {
@@ -177,7 +188,25 @@ export default function ProjectsPage() {
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {project.columns.map((column) => (
-                <div key={column.id} className="flex min-h-40 flex-col rounded-lg border border-border bg-card">
+                <div
+                  key={column.id}
+                  onDragOver={(event) => {
+                    if (!canWrite || !draggingCard) return;
+                    event.preventDefault();
+                    setDragOverColumn(column.id);
+                  }}
+                  onDragLeave={() => setDragOverColumn((value) => (value === column.id ? null : value))}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const cardId = event.dataTransfer.getData("text/plain") || draggingCard;
+                    setDragOverColumn(null);
+                    setDraggingCard(null);
+                    if (cardId) void moveCard(project.id, cardId, column.id);
+                  }}
+                  className={`flex min-h-40 flex-col rounded-lg border bg-card transition-colors ${
+                    dragOverColumn === column.id ? "border-primary ring-2 ring-primary/30" : "border-border"
+                  }`}
+                >
                   <div className="flex items-center justify-between border-b border-border px-3 py-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {column.name}
@@ -187,7 +216,22 @@ export default function ProjectsPage() {
 
                   <ul className="flex-1 space-y-2 p-2">
                     {column.cards.map((card) => (
-                      <li key={card.id} className="rounded-md border border-border bg-background p-2.5">
+                      <li
+                        key={card.id}
+                        draggable={canWrite}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", card.id);
+                          event.dataTransfer.effectAllowed = "move";
+                          setDraggingCard(card.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingCard(null);
+                          setDragOverColumn(null);
+                        }}
+                        className={`rounded-md border border-border bg-background p-2.5 ${
+                          canWrite ? "cursor-grab active:cursor-grabbing" : ""
+                        } ${draggingCard === card.id ? "opacity-50" : ""}`}
+                      >
                         <div className="flex items-start gap-2">
                           <div className="min-w-0 flex-1">
                             {card.issueNumber !== null ? (
@@ -229,16 +273,7 @@ export default function ProjectsPage() {
                         {canWrite ? (
                           <select
                             value={card.columnId}
-                            onChange={async (event) => {
-                              try {
-                                await api.patch(`${base}/projects/${project.id}/cards/${card.id}`, {
-                                  columnId: event.target.value,
-                                });
-                                void load();
-                              } catch (err) {
-                                toast.error(err instanceof ApiError ? err.message : "Could not move the card.");
-                              }
-                            }}
+                            onChange={(event) => void moveCard(project.id, card.id, event.target.value)}
                             className="mt-2 h-7 w-full rounded border border-input bg-background px-1.5 text-xs"
                             aria-label="Move card"
                           >

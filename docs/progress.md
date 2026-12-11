@@ -103,9 +103,33 @@ and the board rendered real data with no console errors at 1280 px and 390 px.
 Not verified: moving cards by drag and drop (not built), and organization
 notifications by email (no provider).
 
-## Phases 5–7
+## Phase 5 — search, insights, board drag-and-drop (done)
 
-- Phase 5: analytics, search, advanced settings, performance work.
+- [x] Search page and API across repositories, issues, pull requests, people and
+      organizations, filtered by what the viewer can read
+- [x] Command palette sends a typed query to the search page
+- [x] Repository Insights tab: totals, a 12-week activity chart, label use and
+      contributors, all computed from stored rows
+- [x] Board cards move by drag and drop inside a board, with the column menu kept
+      as a fallback for touch and keyboard use
+- [x] Organization settings form for name and description
+- [x] Team rename form on the organization page
+- [x] Search link in the sidebar
+
+Verified locally: `tsc --noEmit` passes for both apps. `next build` lists
+`/search` and `/repositories/[owner]/[name]/insights`. The API returned search
+hits for a repository, an issue, a pull request, a user and an organization, and
+no private repository that the viewer cannot read. The insights endpoint returned
+correct totals, 12 week buckets, label counts and contributors for the Phase 4
+board repository. In the browser, the search page and the insights page rendered
+real data at 1280 px and 390 px, and a board card moved from In progress to Done
+by drag and drop at 1280 px.
+
+Not verified: touch drag and drop on a real mobile device (mobile browsers need a
+long press, so the column menu remains the supported path there).
+
+## Phases 6–7
+
 - Phase 6: security audit, automated tests, deployment, final documentation.
 - Phase 7: research native Git hosting (smart HTTP, SSH) — needs persistent
   storage, which ordinary Workers cannot provide.

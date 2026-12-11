@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Blocks, Github, Lock, Globe, GitCommitHorizontal, Code2, CircleDot, GitPullRequest, Columns3 } from "lucide-react";
+import { Blocks, Github, Lock, Globe, GitCommitHorizontal, Code2, CircleDot, GitPullRequest, Columns3, ChartNoAxesColumn } from "lucide-react";
 import type { RepositoryDetail } from "@devtrack/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ export function RepoHeader({
   actions,
 }: {
   repository: RepositoryDetail;
-  active: "code" | "commits" | "issues" | "pulls" | "projects";
+  active: "code" | "commits" | "issues" | "pulls" | "projects" | "insights";
   actions?: React.ReactNode;
 }) {
   const base = repoBase(repository.ownerUsername, repository.name);
@@ -26,6 +26,7 @@ export function RepoHeader({
     { key: "issues", label: "Issues", icon: CircleDot, href: `${base}/issues` },
     { key: "pulls", label: "Pull requests", icon: GitPullRequest, href: `${base}/pulls` },
     { key: "projects", label: "Projects", icon: Columns3, href: `${base}/projects` },
+    { key: "insights", label: "Insights", icon: ChartNoAxesColumn, href: `${base}/insights` },
   ];
 
   return (

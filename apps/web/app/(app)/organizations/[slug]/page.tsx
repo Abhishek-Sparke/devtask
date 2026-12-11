@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Blocks, Building2, Loader2, Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { Blocks, Building2, Loader2, Pencil, Plus, Settings2, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import type {
   OrganizationDetail,
@@ -88,6 +88,8 @@ export default function OrganizationPage() {
           </p>
         </div>
       </div>
+
+      {org.canManage ? <OrganizationSettingsCard org={org} onDone={() => void load()} /> : null}
 
       {org.canManage ? <AddMemberCard slug={org.slug} onDone={() => void load()} /> : null}
 
@@ -200,6 +202,73 @@ export default function OrganizationPage() {
   );
 }
 
+function OrganizationSettingsCard({
+  org,
+  onDone,
+}: {
+  org: OrganizationDetail;
+  onDone: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: org.name,
+    description: org.description ?? "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <Settings2 className="size-4" /> Organization settings
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setSaving(true);
+            try {
+              await api.patch(`/api/organizations/${encodeURIComponent(org.slug)}`, {
+                name: form.name,
+                description: form.description.trim() ? form.description : null,
+              });
+              toast.success("Organization updated");
+              onDone();
+            } catch (error) {
+              toast.error(error instanceof ApiError ? error.message : "Could not save the organization.");
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <div className="min-w-48 flex-1 space-y-1.5">
+            <Label htmlFor="org-name">Name</Label>
+            <Input
+              id="org-name"
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              required
+            />
+          </div>
+          <div className="min-w-56 flex-[2] space-y-1.5">
+            <Label htmlFor="org-description">Description</Label>
+            <Input
+              id="org-description"
+              value={form.description}
+              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              placeholder="What this organization works on"
+            />
+          </div>
+          <Button type="submit" size="sm" disabled={saving}>
+            {saving ? <Loader2 className="animate-spin" /> : null} Save
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
 function AddMemberCard({ slug, onDone }: { slug: string; onDone: () => void }) {
   const [username, setUsername] = useState("");
   const [role, setRole] = useState<OrganizationRole>("developer");
@@ -280,6 +349,8 @@ function TeamsCard({
 }) {
   const [name, setName] = useState("");
   const [memberDraft, setMemberDraft] = useState<Record<string, string>>({});
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   async function addTeamMember(teamId: string, username: string) {
     if (!username.trim()) return;
@@ -317,6 +388,20 @@ function TeamsCard({
                       variant="ghost"
                       size="icon"
                       className="ml-auto"
+                      aria-label={`Rename ${team.name}`}
+                      onClick={() => {
+                        setRenaming(team.id);
+                        setRenameValue(team.name);
+                      }}
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                  ) : null}
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label={`Delete ${team.name}`}
                       onClick={async () => {
                         try {
@@ -334,6 +419,39 @@ function TeamsCard({
                     </Button>
                   ) : null}
                 </div>
+                {renaming === team.id ? (
+                  <form
+                    className="mt-2 flex gap-2"
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      try {
+                        await api.patch(
+                          `/api/organizations/${encodeURIComponent(slug)}/teams/${team.id}`,
+                          { name: renameValue }
+                        );
+                        toast.success("Team renamed");
+                        setRenaming(null);
+                        onDone();
+                      } catch (error) {
+                        toast.error(error instanceof ApiError ? error.message : "Could not rename the team.");
+                      }
+                    }}
+                  >
+                    <Input
+                      value={renameValue}
+                      onChange={(event) => setRenameValue(event.target.value)}
+                      className="h-8 max-w-56 text-sm"
+                      aria-label={`New name for ${team.name}`}
+                      required
+                    />
+                    <Button type="submit" size="sm" variant="secondary">
+                      Save
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(null)}>
+                      Cancel
+                    </Button>
+                  </form>
+                ) : null}
                 {team.description ? (
                   <p className="mt-1 text-xs text-muted-foreground">{team.description}</p>
                 ) : null}

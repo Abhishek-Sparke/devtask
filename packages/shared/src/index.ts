@@ -341,6 +341,22 @@ export const updateProjectCardSchema = z.object({
   columnId: z.string().min(1).max(100),
 });
 
+/* Search and analytics schemas */
+
+export const searchTypeSchema = z.enum([
+  "all",
+  "repositories",
+  "issues",
+  "pull-requests",
+  "users",
+  "organizations",
+]);
+
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2, "Type at least 2 characters").max(100, "Use at most 100 characters"),
+  type: searchTypeSchema.default("all"),
+});
+
 /* ------------------------------------------------------------------ */
 /* API types                                                          */
 /* ------------------------------------------------------------------ */
@@ -371,6 +387,8 @@ export type CreateTeamInput = z.infer<typeof createTeamSchema>;
 export type TeamMemberInput = z.infer<typeof teamMemberSchema>;
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type CreateProjectCardInput = z.infer<typeof createProjectCardSchema>;
+export type SearchInput = z.infer<typeof searchQuerySchema>;
+export type SearchType = z.infer<typeof searchTypeSchema>;
 
 export interface PublicUser {
   id: string;
@@ -461,6 +479,70 @@ export interface ProjectSummary {
   description: string | null;
   createdAt: string;
   columns: ProjectColumn[];
+}
+
+export interface SearchIssueHit {
+  id: string;
+  number: number;
+  title: string;
+  state: "open" | "closed";
+  updatedAt: string;
+  repository: RepositoryRef;
+}
+
+export interface SearchPullRequestHit {
+  id: string;
+  number: number;
+  title: string;
+  state: "open" | "closed" | "merged";
+  updatedAt: string;
+  repository: RepositoryRef;
+}
+
+export interface SearchOrganizationHit {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+export interface SearchResults {
+  query: string;
+  type: SearchType;
+  repositories: RepositorySummary[];
+  issues: SearchIssueHit[];
+  pullRequests: SearchPullRequestHit[];
+  users: PublicUser[];
+  organizations: SearchOrganizationHit[];
+}
+
+export interface InsightWeek {
+  weekStart: string;
+  issues: number;
+  pullRequests: number;
+  commits: number;
+}
+
+export interface InsightContributor {
+  user: UserRef;
+  commits: number;
+  issues: number;
+  pullRequests: number;
+}
+
+export interface RepositoryInsights {
+  totals: {
+    openIssues: number;
+    closedIssues: number;
+    openPullRequests: number;
+    mergedPullRequests: number;
+    closedPullRequests: number;
+    commits: number;
+    contributors: number;
+  };
+  weeks: InsightWeek[];
+  labels: Array<{ id: string; name: string; color: string; count: number }>;
+  contributors: InsightContributor[];
 }
 
 export interface RepositorySummary {

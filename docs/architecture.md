@@ -43,6 +43,8 @@ as the API, so a rule never exists in two places.
 | `src/lib/github.ts` | GitHub REST client, token lookup, KV cache, base64 decode |
 | `src/lib/sync.ts` | Copies branches and recent commits from GitHub into D1 |
 | `src/lib/collaboration.ts` | Issue, label, milestone and pull request queries, diff sources, merge checks, notifications |
+| `src/routes/search.ts` | One query across repositories, issues, pull requests, users and organizations, with the same access rules as the list pages |
+| `src/routes/insights.ts` | Repository analytics computed with SQL aggregates over stored rows (no analytics service) |
 | `src/routes/*` | One router per resource (`issues`, `pulls`, `work` for cross-repository lists and notifications) |
 
 Every response is `{ "data": ... }` or `{ "error": { "code", "message", "fields?" } }`.
@@ -91,8 +93,9 @@ a card belongs to one column and points at an issue or holds a note, never both.
 Teams belong to one organization and group members; they do not grant repository
 access by themselves, because organization membership already does.
 
-Later phases add analytics as new migration files. Shipped migrations are never
-edited.
+Phase 5 adds no migration. Search uses `LIKE` over stored text columns, and
+insights are counted on read from `issues`, `pull_requests`, `commits`,
+`issue_labels` and `labels`. Shipped migrations are never edited.
 
 ## Authentication
 
@@ -159,7 +162,26 @@ precedence for that repository.
 
 Boards and cards follow the same repository access rule. Reading needs access to
 the repository; writing needs `canWrite` (everyone except a `viewer`). Cards move
-with `PATCH`, which appends the card to the end of the target column.
+with `PATCH`, which appends the card to the end of the target column. The board
+page uses the HTML drag-and-drop API and calls the same `PATCH` route; the column
+menu stays for keyboard and touch input. Cards are not reordered inside one
+column, only moved between columns.
+
+## Search and insights
+
+`GET /api/search` needs a session. It runs one query per result kind and limits
+each to 10 rows. Repositories, issues and pull requests use the same access
+predicate as the list pages, so a private repository the viewer cannot read is
+absent. People and organizations are public to signed-in users. The query text is
+escaped for `LIKE`, so `%` and `_` match themselves. A fixed-window rate limit of
+120 searches per minute per user protects the database.
+
+Insights need access to the repository. Counts come from grouped SQL queries;
+the 12-week chart buckets rows by UTC week starting on Monday. The series only
+contains the last 84 days. A contributor is a DevTrack user with commits, issues
+or pull requests in the repository, so commits imported from GitHub without a
+linked account are counted in the commit total but not in the contributor list.
+There is no cached analytics table.
 
 Notifications are rows owned by one user. They are written for an assignment, a
 review request, a review, an issue comment and a merge, and never for the actor's
@@ -188,6 +210,6 @@ requests per hour per IP, 5 000 with a token.
 
 ## What is not implemented
 
-Analytics, advanced search, native Git hosting, file editing and upload. Boards
-have no drag-and-drop yet; a menu moves each card. Email is not sent for
-notifications; rows are stored and shown in the app only.
+Native Git hosting, file editing and upload. Cards cannot be reordered inside a
+column. Email is not sent for notifications; rows are stored and shown in the app
+only. Search matches substrings, with no ranking or full-text index yet.

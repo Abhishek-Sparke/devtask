@@ -14,6 +14,8 @@ import { pullRoutes } from "./routes/pulls";
 import { workRoutes } from "./routes/work";
 import { organizationRoutes } from "./routes/organizations";
 import { projectRoutes } from "./routes/projects";
+import { searchRoutes } from "./routes/search";
+import { insightRoutes } from "./routes/insights";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -98,6 +100,8 @@ app.route("/api/repositories", repositoryRoutes);
 app.route("/api/repositories", issueRoutes);
 app.route("/api/repositories", pullRoutes);
 app.route("/api/repositories", projectRoutes);
+app.route("/api/repositories", insightRoutes);
+app.route("/api/search", searchRoutes);
 app.route("/api/organizations", organizationRoutes);
 app.route("/api/dashboard", dashboardRoutes);
 app.route("/api/github", githubRoutes);
